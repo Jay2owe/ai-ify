@@ -54,7 +54,8 @@ to review whether those assertions cover the intended behaviour.
 Edits to wrappers, guidance, test plans or tests require another `verify`.
 Changes to action names or flags in the manifest also invalidate the receipt.
 `check` reports stale source without importing wrappers or executing tests.
-Use `--source DIR` when a checkout has moved. `--timeout SECONDS` limits generation
+A bundle inside its project finds its source there, so the checkout can move with it;
+use `--source DIR` for a bundle kept elsewhere. `--timeout SECONDS` limits generation
 (default 1800) or verification (default 300).
 Use `build --focus "inspect recordings and export results"` to concentrate
 generation on the tasks your assistant needs.

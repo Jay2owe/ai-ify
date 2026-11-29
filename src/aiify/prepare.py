@@ -310,7 +310,7 @@ def build(target: str, *, out=None, source=None, focus=None, provider="claude", 
     from . import __version__
     manifest = {"schema_version": SCHEMA_VERSION, "kind": "aiify.prepared", "aiify_version": __version__,
                 "app": inventory["app"], "target": target,
-                "source_root": str(root), "source_hash": inventory["source_hash"],
+                "source_root": _recorded_root(root, path), "source_hash": inventory["source_hash"],
                 "analysis": payload["analysis"], "actions": payload["actions"],
                 "provider": provider, "model": model, "effort": effort,
                 "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -332,11 +332,43 @@ def _read_bundle(path: Path, *, require_hashes=True) -> tuple[dict, dict]:
     return manifest, artifacts
 
 
+PROJECT_MARKERS = ("pyproject.toml", "setup.py", "setup.cfg", ".git")
+
+
+def _project_root(bundle: Path) -> Path | None:
+    """The nearest folder above a bundle that holds a project file, or None."""
+    for folder in bundle.resolve().parents:
+        if any((folder / marker).exists() for marker in PROJECT_MARKERS):
+            return folder
+    return None
+
+
+def _recorded_root(root: Path, bundle: Path) -> str:
+    """Record the source folder relative to the bundle's project when it lies inside it,
+    so the manifest holds no machine path and checks work from any folder."""
+    project = _project_root(bundle)
+    if project is not None and root.resolve().is_relative_to(project):
+        return root.resolve().relative_to(project).as_posix() or "."
+    return str(root)
+
+
+def _source_folder(manifest: dict, bundle: Path, source=None) -> Path:
+    """Where a bundle's source is: --source, else the recorded folder. A relative record
+    is read from the bundle's project root, never from the current folder."""
+    if source:
+        return Path(source).resolve()
+    recorded = Path(manifest["source_root"])
+    if recorded.is_absolute():
+        return recorded.resolve()
+    project = _project_root(bundle)
+    return ((project or Path.cwd()) / recorded).resolve()
+
+
 def check(path: str | Path, *, source=None) -> dict:
     """Check syntax, action/test coverage and source freshness without loading wrappers."""
     path = Path(path).resolve()
     manifest, artifacts = _read_bundle(path, require_hashes=False)
-    root = Path(source or manifest["source_root"]).resolve()
+    root = _source_folder(manifest, path, source)
     if not root.is_dir() or fingerprint(root, path) != manifest["source_hash"]:
         raise ValueError("source is missing or changed; pass --source for a relocated checkout or rebuild")
     return {"ok": True, "actions": len(manifest["actions"]), "source_current": True,
@@ -352,7 +384,7 @@ def verify(path: str | Path, *, source=None, timeout=300.0, echo=print) -> dict:
         manifest["artifacts"] = artifacts
         _atomic_json(path / MANIFEST, manifest)
     manifest_hash = _text_hash((path / MANIFEST).read_bytes())
-    root = Path(source or manifest["source_root"]).resolve()
+    root = _source_folder(manifest, path, source)
     echo("Running generated tests against the app backend ...")
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="aiify-verify-") as temporary:

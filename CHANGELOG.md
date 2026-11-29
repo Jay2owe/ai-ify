@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4
+
+- **Fixed:** `aiify.prepare check` and `verify` find a bundle's source from the bundle's own project (the nearest folder above it with `pyproject.toml`, `setup.py`, `setup.cfg` or `.git`) instead of from the current folder, so they give the same answer wherever they are run. A new bundle inside its project records the source folder relative to it, so its manifest holds no machine path. Existing bundles need no rebuild.
+
 ## 0.5.3
 
 - **Fixed:** a prepared bundle (`aiify_prepared`) loads whatever line endings its files have. Its recorded hashes now ignore CRLF versus LF, so a bundle verified on Windows still loads from a git checkout, archive or sync service that stores the files with LF, and the reverse. Bundles verified with earlier versions keep loading.

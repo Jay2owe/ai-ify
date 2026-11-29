@@ -144,6 +144,59 @@ def test_bundle_verified_on_raw_crlf_bytes_before_0_5_3_loads_from_an_lf_checkou
     assert prepare.load_prepared(bundle).actions.names() == ["value.clear", "value.read"]
 
 
+def _fake_generation(monkeypatch):
+    async def generate(inventory, snapshot, **kwargs):
+        return payload()
+    monkeypatch.setattr(prepare, "generate", generate)
+
+
+def test_bundle_in_its_project_records_a_relative_source_checked_from_any_folder(backend, tmp_path,
+                                                                                 monkeypatch):
+    root, _ = backend
+    (root / "pyproject.toml").write_text("[project]\nname = 'prep-backend'\n", encoding="utf-8")
+    _fake_generation(monkeypatch)
+    built = prepare.build(str(root), echo=lambda *args: None)
+    manifest = json.loads((built / prepare.MANIFEST).read_text(encoding="utf-8"))
+    assert manifest["source_root"] == "."
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "unrelated.py").write_text("x = 1\n")
+    monkeypatch.chdir(elsewhere)
+    assert prepare.check(built)["source_current"]
+    assert prepare.verify(built, echo=lambda *args: None)["ok"]
+
+
+def test_existing_dot_source_root_is_read_from_the_project_root_not_the_current_folder(
+        backend, tmp_path, monkeypatch):
+    """Bundles built before 0.5.4 at a repository root record "." while living in src/<pkg>/."""
+    root, _ = backend
+    (root / "pyproject.toml").write_text("[project]\nname = 'prep-backend'\n", encoding="utf-8")
+    _fake_generation(monkeypatch)
+    built = prepare.build(str(root), out=root / "pkg" / prepare.BUNDLE_NAME, echo=lambda *args: None)
+    manifest = json.loads((built / prepare.MANIFEST).read_text(encoding="utf-8"))
+    manifest["source_root"] = "."
+    (built / prepare.MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert prepare.check(built)["source_current"]
+    (root / "backend.py").write_text((root / "backend.py").read_text() + "\n# changed\n")
+    with pytest.raises(ValueError, match="source is missing or changed"):
+        prepare.check(built)
+
+
+def test_bundle_outside_the_source_project_records_an_absolute_source(backend, tmp_path, monkeypatch):
+    root, _ = backend
+    (root / "pyproject.toml").write_text("[project]\nname = 'prep-backend'\n", encoding="utf-8")
+    rounds = tmp_path / "rounds"
+    rounds.mkdir()
+    (rounds / "pyproject.toml").write_text("[project]\nname = 'rounds'\n", encoding="utf-8")
+    _fake_generation(monkeypatch)
+    built = prepare.build(str(root), out=rounds / "round1", echo=lambda *args: None)
+    manifest = json.loads((built / prepare.MANIFEST).read_text(encoding="utf-8"))
+    assert manifest["source_root"] == str(root.resolve())
+    monkeypatch.chdir(rounds)
+    assert prepare.check(built)["source_current"]
+
+
 def test_changed_source_and_existing_output_are_refused(bundle, backend):
     root, _ = backend
     with pytest.raises(ValueError, match="already exists"):
