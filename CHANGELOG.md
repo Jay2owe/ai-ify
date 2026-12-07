@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.5
+
+- **Added:** `aiify.account_usage.account_usage(provider, account)` reads the subscription usage of one selected account: a saved Codex account through its own login, or the current Claude login through `/usage`. It never starts a model turn, never falls back to another account, and caches each reading for a minute.
+- **Added:** the launch controls (`launch-controls.js`) show the selected account's 5-hour and weekly usage, with a Refresh usage button, when the host passes `usage_url`. A reply for a previously selected account is ignored.
+
 ## 0.5.4
 
 - **Fixed:** `aiify.prepare check` and `verify` find a bundle's source from the bundle's own project (the nearest folder above it with `pyproject.toml`, `setup.py`, `setup.cfg` or `.git`) instead of from the current folder, so they give the same answer wherever they are run. A new bundle inside its project records the source folder relative to it, so its manifest holds no machine path. Existing bundles need no rebuild.

@@ -65,6 +65,18 @@ a failed save refuses launch. Dispose the picker when its task changes.
 The picker never calls a model. Claude options use `provider: 'claude'` and
 the existing login; native Codex supports saved subscription accounts.
 
+To show the selected account's subscription usage under the picker, add
+`usage_url` to `options` and serve it from
+`aiify.account_usage.account_usage(provider, account)`. The picker requests
+`usage_url?provider=…&account=…` and shows the 5-hour and weekly windows as
+"5h: 20% used (80% left)", with a Refresh usage button; it refreshes once a
+minute and after an account change. Codex readings come from that saved
+account's own login, using only its account and rate-limit methods and no model
+turn. Claude readings use the current login's `/usage`. A reading for one
+account is never shown for another, readings are cached for a minute, and
+errors never include credentials. The call blocks for up to 20 seconds, so run
+it off the event loop.
+
 `aiify.native.codex_command(model, effort)` preserves exact settings and native
 image tools. `codex_environment(account)` isolates saved-account credentials in
 the private ai-ify home without changing the global login. Refreshed credentials
