@@ -28,3 +28,12 @@ def __getattr__(name):
         from .policy import Policy
         return Policy
     raise AttributeError(f"module 'aiify' has no attribute {name!r}")
+
+
+def demo_data():
+    """Return fresh rows from the offline sample-selection tutorial."""
+    return [{"id": 1, "name": "M01", "genotype": "WT", "included": True},
+                     {"id": 2, "name": "M02", "genotype": "APP", "included": True},
+                     {"id": 3, "name": "M03", "genotype": "APP", "included": False}]
+
+__all__.append("demo_data")

@@ -27,7 +27,7 @@ import threading
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
-from aiify import Agent, Launch, Profile, When
+from aiify import Agent, Launch, Profile, When, demo_data
 from aiify.actions import from_functions
 
 
@@ -37,9 +37,7 @@ class Samples:
         self.reset()
 
     def reset(self):
-        self.rows = [{"id": 1, "name": "M01", "genotype": "WT", "included": True},
-                     {"id": 2, "name": "M02", "genotype": "APP", "included": True},
-                     {"id": 3, "name": "M03", "genotype": "APP", "included": False}]
+        self.rows = demo_data()
         self.next_id = 4
         self.changed = 0
         self.wiped = 0

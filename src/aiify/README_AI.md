@@ -6,6 +6,26 @@ Read-only usage guide generated from the package's public context module.
 
 Structured companion: `aiify_context.json`.
 
+## Practice offline
+
+Paste this example into a Python script or notebook code cell.
+
+```python
+from aiify import demo_data
+from aiify.actions import from_functions
+
+samples = demo_data()
+
+def included_count():
+    """Count the included practice samples."""
+    return sum(row["included"] for row in samples)
+
+actions = from_functions({"included_count": included_count})
+print(actions.run("included_count", {}))
+```
+
+Two of the three synthetic samples are included. Change the last inclusion flag and run the action again. This exercises the local action without contacting a model or using a subscription.
+
 ## Reader
 
 ```python
