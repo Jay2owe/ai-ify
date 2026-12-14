@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.6
+
+Practise with an offline example.
+
 ## 0.5.5
 
 - **Added:** `aiify.account_usage.account_usage(provider, account)` reads the subscription usage of one selected account: a saved Codex account through its own login, or the current Claude login through `/usage`. It never starts a model turn, never falls back to another account, and caches each reading for a minute.
